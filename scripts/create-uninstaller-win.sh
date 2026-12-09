@@ -120,7 +120,30 @@ El desinstalador:
 ==============================================================
 EOF
 
-# 4. Crear archivo ZIP
+# 4. Ajustar codificación y saltos de línea para compatibilidad nativa en Windows
+node -e '
+const fs = require("fs");
+const path = require("path");
+const pkgDir = process.argv[1];
+
+const toCRLF = (s) => s.replace(/\r?\n/g, "\r\n");
+
+// VBScript requiere UTF-16 LE con BOM para mostrar tildes y signos correctamente en wscript.exe
+const vbsPath = path.join(pkgDir, "Desinstalador ECONEXO.vbs");
+const vbsContent = toCRLF(fs.readFileSync(vbsPath, "utf8"));
+fs.writeFileSync(vbsPath, Buffer.from("\uFEFF" + vbsContent, "utf16le"));
+
+// .bat con saltos de línea CRLF
+const batPath = path.join(pkgDir, "Desinstalador ECONEXO.bat");
+fs.writeFileSync(batPath, toCRLF(fs.readFileSync(batPath, "utf8")), "utf8");
+
+// LEEME.txt en UTF-8 con BOM y CRLF para compatibilidad con el Bloc de notas de Windows
+const txtPath = path.join(pkgDir, "LEEME.txt");
+const txtContent = toCRLF(fs.readFileSync(txtPath, "utf8"));
+fs.writeFileSync(txtPath, Buffer.concat([Buffer.from([0xEF, 0xBB, 0xBF]), Buffer.from(txtContent, "utf8")]));
+' "$PKG_DIR"
+
+# 5. Crear archivo ZIP
 cd "$ROOT_DIR/dist-electron"
 zip -r -q "Desinstalador-ECONEXO-windows.zip" "Desinstalador ECONEXO (Windows)"
 
